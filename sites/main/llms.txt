@@ -1,0 +1,93 @@
+# Beyond the Tab
+
+> Experiments in how far an installed web app can hook into the operating system and into other web apps: custom URL schemes, file handlers, launch handling, share targets, the clipboard, badges, shortcuts, window controls, payment handlers and the rest. 27 patterns, each with a sequence diagram, a live demo where one exists, how it works, what to build and what goes wrong, plus an agent skill that audits a codebase against them.
+
+Beyond the Tab (https://beyondthetab.dev) is one Cloudflare Worker deployed under several names, because a manifest, its protocol handlers and its file handlers all belong to one origin. Source: https://github.com/PaulKinlan/handlers. Plain ES modules, no build step. It is the companion to Port Authority (https://port-authority.dev), which covers `MessagePort`s between sites.
+
+Key facts for agents:
+
+- Most manifest features (`protocol_handlers`, `file_handlers`, `share_target`, `launch_handler`, `shortcuts`, `tab_strip`) only take effect once the app is installed. `registerProtocolHandler`, `navigator.share()`, Document Picture-in-Picture, async clipboard and `getAsFileSystemHandle()` also work in a tab.
+- Do not recommend every integration. Most apps have a real use for two to five of them; `/SKILL.md` explains how to choose.
+- Each pattern page is `https://beyondthetab.dev/patterns/<id>/`. The same data is the `all` export of `https://beyondthetab.dev/patterns/all.js`.
+
+## Agent skill
+
+- [SKILL.md](https://beyondthetab.dev/SKILL.md): a skill to give a coding agent. It reads an app's codebase, manifest, service worker, docs and plans, checks each integration surface, and reports which integrations fit and why the rest do not.
+- [About the skill](https://beyondthetab.dev/skill/): what the skill checks and how to give it to an agent.
+
+## Census and gaps
+
+- [Integration census](https://beyondthetab.dev/census/): 24 checks, run in the reader's browser, of each way the OS and other apps can open a web app (link schemes, manifest handlers, launch handling, sharing, install, badging, service worker messages, origin association), and a table of use cases marked works, partly or blocked. The page is itself installable (`web+census:`, `.census` / `.txt` file handlers, POST share target).
+- [What web app integration is missing](https://beyondthetab.dev/missing/): eight gaps for browser vendors, each with evidence, what it would enable, what to do today, and a live check.
+  - [1. A page cannot ask whether a link will go anywhere](https://beyondthetab.dev/missing/#query)
+  - [2. A handler is given a string, not a channel](https://beyondthetab.dev/missing/#reply)
+  - [3. An app cannot see which of its handlers are on](https://beyondthetab.dev/missing/#accepted)
+  - [4. A share has no answer](https://beyondthetab.dev/missing/#share)
+  - [5. Another origin's service worker is out of reach](https://beyondthetab.dev/missing/#sw)
+  - [6. Every launch opens a window](https://beyondthetab.dev/missing/#window)
+  - [7. Handlers only exist after an install a page cannot offer](https://beyondthetab.dev/missing/#install)
+  - [8. Links into an app on another origin](https://beyondthetab.dev/missing/#scope)
+
+## Patterns
+
+[All 27 patterns](https://beyondthetab.dev/patterns/), in five groups, with filters.
+### Links into apps
+
+- [Custom URL schemes: web+note:](https://beyondthetab.dev/patterns/protocol-handlers/): A site asks the browser to send every web+note: link to it. Any page on any origin can then link to the app without knowing its address. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [Can this link be opened at all?](https://beyondthetab.dev/patterns/scheme-detection/): Before showing a web+note: link, a page would like to know if anything will handle it. The platform has no API for that.
+- [One window, many launches: launch_handler](https://beyondthetab.dev/patterns/launch-handler/): When a link, a file or a share opens an app that is already running, launch_handler decides whether a new window opens or the existing one is reused. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [Plain https: links into an app: handle_links](https://beyondthetab.dev/patterns/link-capturing/): An ordinary https: link to a site the person has installed opens in the app's window instead of a tab. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [One app across several origins: scope_extensions](https://beyondthetab.dev/patterns/scope-extensions/): An app whose pages live on more than one origin asks for links to all of them to open in the installed app. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [The system's "new note" button: note_taking](https://beyondthetab.dev/patterns/note-taking/): On ChromeOS a web app can be the note-taking app, opened by the stylus menu and the lock screen. Demo app: [Notes](https://notes.beyondthetab.dev/).
+
+### Files
+
+- [Open with: file_handlers](https://beyondthetab.dev/patterns/file-handlers/): An installed web app tells the operating system which file types it opens. Double-clicking a .webnote file then launches the notes app with the file. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [Save to the file you opened](https://beyondthetab.dev/patterns/file-save-back/): A file handle from a launch, a picker or a drop can be written back, so a web app edits files in place like a native editor. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [Dragging files between apps](https://beyondthetab.dev/patterns/drag-handles/): A file dragged from the desktop or another app arrives as a handle, not a copy, so the app can save back to it. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [A file from the OS, lent to an app on another origin](https://beyondthetab.dev/patterns/os-file-handoff/): An installed app opens a file from the operating system, then lends an app on another origin a MessagePort to that file instead of the file itself. It decides each save and can take the port back. Demo app: [Reader](https://reader.beyondthetab.dev/).
+
+### Sharing
+
+- [Receiving shares: share_target](https://beyondthetab.dev/patterns/share-target/): An installed web app appears in the system share sheet. Text, links and files shared from any app arrive at a URL the app chose. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [Sending shares: navigator.share()](https://beyondthetab.dev/patterns/web-share/): A page opens the system share sheet with text, a URL or files, and the person picks where they go, including other installed web apps. Demo app: [Tasks](https://tasks.beyondthetab.dev/).
+- [The clipboard as a channel between apps](https://beyondthetab.dev/patterns/clipboard/): Two web apps can exchange structured data through the clipboard with custom formats, without either knowing about the other. Demo app: [Tasks](https://tasks.beyondthetab.dev/).
+
+### Presence in the OS
+
+- [Installing an app from a page: navigator.install()](https://beyondthetab.dev/patterns/web-install/): Most of the manifest only takes effect once the app is installed. navigator.install() lets a page offer the install from a button, for itself or for an app on another origin.
+- [A count on the app icon: setAppBadge()](https://beyondthetab.dev/patterns/badging/): An installed app sets a number or dot on its icon in the dock, taskbar or home screen. Demo app: [Tasks](https://tasks.beyondthetab.dev/).
+- [Jump lists and long-press menus: shortcuts](https://beyondthetab.dev/patterns/shortcuts/): The manifest lists actions that appear when the person right-clicks or long-presses the app icon. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [Drawing into the title bar: Window Controls Overlay](https://beyondthetab.dev/patterns/window-chrome/): An installed desktop app can draw into its title bar, next to the window buttons, by asking for window-controls-overlay in display_override. Demo app: [Tasks](https://tasks.beyondthetab.dev/).
+- [Tabs in the app's window: tabbed and tab_strip](https://beyondthetab.dev/patterns/tabbed-apps/): An installed desktop app can ask for a window with a tab strip, a pinned home tab and its own new-tab button. Demo app: [Notes](https://notes.beyondthetab.dev/).
+- [A window that stays on top: Document Picture-in-Picture](https://beyondthetab.dev/patterns/document-pip/): A page can move part of itself, such as a checklist or a timer, into a small window that stays above other apps. Demo app: [Tasks](https://tasks.beyondthetab.dev/).
+- [Windows on more than one screen: Window Management](https://beyondthetab.dev/patterns/window-management/): A page can ask which screens are connected, and open windows at a chosen place on each.
+- [Moving an installed app to another origin: migrate_from](https://beyondthetab.dev/patterns/app-migration/): An installed app is tied to its origin. migrate_from lets it move to another origin on the same site without the person installing it again. Demo app: [Mover](https://moved.beyondthetab.dev/).
+- [Starting with the computer: Run on OS Login](https://beyondthetab.dev/patterns/run-on-os-login/): An installed desktop app can start when the person signs in to Windows, macOS or Linux. Demo app: [Tasks](https://tasks.beyondthetab.dev/).
+- [Is my other app installed? getInstalledRelatedApps()](https://beyondthetab.dev/patterns/related-apps/): A site can ask whether its own native app or installed web app is present, if both declare the relationship. Demo app: [Notes](https://notes.beyondthetab.dev/).
+
+### Between apps
+
+- [Being the app the browser asks to pay: Payment Handler](https://beyondthetab.dev/patterns/payment-handler/): A web app registers as a payment method, and the browser opens it when another site calls the Payment Request API. Demo app: [Wallet](https://wallet.beyondthetab.dev/).
+- [Asking an OS wallet for proof: Digital Credentials API](https://beyondthetab.dev/patterns/digital-credentials/): A site asks for a verified credential, such as proof of age, from a wallet app on the device, and gets a signed answer back.
+- [Picking from the system address book: Contact Picker API](https://beyondthetab.dev/patterns/contact-picker/): A page opens the operating system's contact picker and receives only the contacts and fields the person chose.
+- [From Web Intents to today](https://beyondthetab.dev/patterns/intents-lineage/): Protocol handlers, share targets, payment handlers, contact pickers and digital credentials each solve one slice of what Web Intents tried to solve in 2011: one app asks for an action and another provides it.
+
+## Demo apps (each on its own origin)
+
+- [Notes](https://notes.beyondthetab.dev/): `web+note:` protocol handler, `.webnote` file handler with save back, drag-and-drop file handles, structured clipboard paste, `launch_handler: focus-existing`, `handle_links`, tabbed display with `tab_strip`, `scope_extensions`, `related_applications`, POST `share_target` with files, shortcuts, `note_taking`.
+- [Tasks](https://tasks.beyondthetab.dev/): `web+task:` protocol handler, `.webtasks` file handler, `launch_handler: navigate-existing`, GET `share_target`, app badge, `navigator.share()`, structured clipboard copy, Window Controls Overlay, Document Picture-in-Picture.
+- [Reader](https://reader.beyondthetab.dev/): opens `.csv`, `.txt` and `.md` files from the file manager and lends the open file to Charts on another origin over a Hawser port.
+- [Charts](https://charts.beyondthetab.dev/): draws and edits a file another app lends it over a `MessagePort`; it never holds the file.
+- [Wallet](https://wallet.beyondthetab.dev/): a payment app for the Payment Handler pattern; a shop on another origin asks the browser for its payment method.
+- [Mover, new address](https://moved.beyondthetab.dev/) and [Mover, old address](https://beyondthetab.dev/moving/): the `migrate_from` / `migrate_to` app migration pattern.
+- Sample files to open with the installed apps: [hello.webnote](https://beyondthetab.dev/samples/hello.webnote), [list.webtasks](https://beyondthetab.dev/samples/list.webtasks), [plants.csv](https://beyondthetab.dev/samples/plants.csv).
+
+## Hawser
+
+Reader and Charts talk through [Hawser](https://port-authority.dev/comlink/), remote objects over a `MessagePort` (`expose(object, port)` on one side, `wrap(port)` on the other, an `only` allow list, revocable narrowed ports, `AbortSignal`s that cross, `Symbol.dispose`, `LinkClosedError`). The canonical source is the npm package `@paulkinlan/hawser` (`packages/hawser/` in https://github.com/PaulKinlan/port-authority). This site serves a byte-identical, hash-pinned copy at [/hawser.js](https://beyondthetab.dev/hawser.js).
+
+## Optional
+
+- [About this site](https://beyondthetab.dev/about/): how the site came to be, what it is for, and how it works.
+- [Port Authority llms.txt](https://port-authority.dev/llms.txt): the companion site on `MessagePort`s, Hawser, the AI router and the hub.

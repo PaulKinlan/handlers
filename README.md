@@ -26,7 +26,9 @@ operating system make on an app's behalf.
 | `sites/reader/`, `sites/charts/` | Reader and Charts, for the `os-file-handoff` pattern. Reader declares `file_handlers` for `.csv`, `.txt` and `.md` with `launch_handler: focus-existing`, takes files from `launchQueue`, the picker, a drop or a sample, and lends the open file to Charts on another origin over a Hawser port (`reader.js` holds the logic and decides each save). Charts draws and edits the table through that port and never holds the file |
 | `sites/wallet/` | Wallet, for the `payment-handler` pattern. A payment app: `/pay` is its payment method, its manifest names `sw.js` under `serviceworker`, and Chrome installs that worker the first time a shop asks for the method. `sw.js` handles `paymentrequest`, opens `pay.html` over the shop and returns a made-up receipt. The shop is the pattern page on the hub (`pay-probe.js`) |
 | `sites/main/moving/`, `sites/moved/` | Mover, for the `app-migration` pattern. A small app at its old address (`/moving/` on the hub) and at its new one (the `moved` origin). The Worker writes `migrate_to` into the old manifest, `migrate_from` into the new one, and `allow_migration` into the hub's association file |
-| `sites/shared/hawser.js` | Hawser, copied from Port Authority: remote objects over a `MessagePort`, with an allow list, revocation and errors that keep their class. `test/hawser.unit.mjs` comes with it |
+| `sites/shared/hawser.js`, `hawser.d.ts` | Hawser: remote objects over a `MessagePort`, with an allow list, revocation and errors that keep their class. **Not edited here.** The canonical source is the npm package [`@paulkinlan/hawser`](https://github.com/PaulKinlan/port-authority/tree/main/packages/hawser) (`packages/hawser/` in Port Authority); these are byte-identical copies of a release, pinned by SHA-256 with its exact export list in `scripts/check-hawser.mjs`. `test/hawser.unit.mjs` comes with them |
+| `scripts/check-hawser.mjs` | Drift check, run first by `npm test`: the copies must match the pinned `@paulkinlan/hawser` hashes, export exactly its 12 names at runtime and in `hawser.d.ts`, and name the package in their header. `--canonical ../port-authority/packages/hawser` or `--remote` also compares with the current package source. To update: copy both files from the package, then update `CANONICAL` |
+| `sites/main/llms.txt` | `/llms.txt`, the map of the site for agents: all 27 patterns, `/SKILL.md`, `/census/`, the eight gaps on `/missing/`, every demo origin and where Hawser comes from. `test/llms.unit.mjs` fails if a pattern, page, gap or origin is missing from it |
 | `sites/shared/` | Served on every origin: `base.css`, `app.css`, `detect.js` (feature checks), `install.js` (the Install button in each demo app: `beforeinstallprompt`, then `navigator.install()`, then instructions), `clipboard-format.js` (Web Custom Format encoder/decoder), `refs.js` (MDN and spec links) |
 | `src/worker.js` | Cloudflare Worker: picks a site folder by hostname, serves `/_sites.js`, serves dynamic `/.well-known/web-app-origin-association` and Notes' dynamic manifest fields (`scope_extensions`, `related_applications`), and catches POST shares that arrive before a service worker is running |
 | `scripts/icons.mjs` | Writes each app's PNG icons |
@@ -58,7 +60,8 @@ Node 22 and Wrangler 4.
 ```sh
 npm install
 npm run dev        # wrangler dev --port 8787
-npm test           # node --test test/*.unit.mjs
+npm test           # scripts/check-hawser.mjs, then node --test test/*.unit.mjs
+node scripts/check-hawser.mjs --canonical ../port-authority/packages/hawser   # compare with a checkout of the package source
 NODE_PATH=$(npm root -g) node test/files.mjs <screenshot-dir>   # Reader -> Charts in Chromium at 390px, with dev running
 ```
 
